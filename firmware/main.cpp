@@ -12,12 +12,15 @@
 // ==========================================
 const char* ssid        = "Ventura10";
 const char* password    = "katasandi2026";
-const char* mqtt_server = "broker.emqx.io";
+const char* mqtt_server = "broker.hivemq.com";
 const int   mqtt_port   = 1883;
 
 const char* topic_pub       = "unsoed/wokwi/esp32gpsTK24/sensor";
 const char* topic_sub_cmd   = "unsoed/wokwi/esp32gpsTK24/command";
 const char* topic_sub_zones = "unsoed/wokwi/esp32gpsTK24/zones";
+
+const float RPM_FREE_MIN = 100.0f;
+const float RPM_FREE_MAX = 145.0f;
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -28,7 +31,7 @@ PubSubClient client(espClient);
 #define GPS_RX     16
 #define GPS_TX     17
 #define SERVO_PIN  19  // Pin Signal Servo MG90S
-#define DHTPIN     4   // Pin Sensor DHT22
+#define DHTPIN     18   // Pin Sensor DHT22
 #define IN1        25  // Pin IN1 L298N Mini (PWM)
 #define IN2        26  // Pin IN2 L298N Mini
 #define OPTO_PIN   33  // Pin Digital Output (DO) Optocoupler
@@ -71,11 +74,27 @@ unsigned long lastMqttTime = 0;
 float currentTemp = 0.0;
 float currentHum  = 0.0;
 
+// Variabel Filter GPS (HDOP + Deadband + EMA)
+double filteredLat = 0.0;
+double filteredLng = 0.0;
+bool hasGpsFix     = false;
+
+const int    GPS_MIN_SATELLITES = 4;
+const double GPS_MAX_HDOP       = 2.5;
+const double GPS_DEADBAND_M     = 4.0;  // Abaikan geseran < 4 m saat diam
+const double GPS_MIN_SPEED_KMH  = 1.5;  // Ambang batas dianggap diam
+const double GPS_EMA_ALPHA      = 0.30; // Faktor smoothing saat bergerak
+
 // Variabel Interrupt Optocoupler (Lengan Servo)
 volatile unsigned long lastPulseMicros      = 0;
 volatile unsigned long revolutionTimeMicros = 0;
 volatile bool newPulse = false;
 float currentRpm = 0.0;
+
+// Target RPM per zona
+const float RPM_SCHOOL = 90.0;
+const float RPM_FREE   = 145.0;
+const float RPM_TOLL   = 195.0;
 
 // ==========================================
 // 4B. VARIABEL KONTROL OTOMATIS PID (CLOSED-LOOP)
@@ -183,7 +202,7 @@ void putarKunci() {
 }
 
 // ==========================================
-// 7. PERHITUNGAN JARAK HAVERSINE LOKAL (< 1 ms)
+// 7. FILTER GPS & PERHITUNGAN JARAK HAVERSINE LOKAL (< 1 ms)
 // ==========================================
 double hitungJarakMeter(double lat1, double lon1, double lat2, double lon2) {
   const double R = 6371000.0;
@@ -194,6 +213,42 @@ double hitungJarakMeter(double lat1, double lon1, double lat2, double lon2) {
              sin(dLon / 2.0) * sin(dLon / 2.0);
   double c = 2.0 * atan2(sqrt(a), sqrt(1.0 - a));
   return R * c;
+}
+
+bool updateFilteredGps() {
+  if (!gps.location.isUpdated() || !gps.location.isValid()) {
+    return false;
+  }
+
+  if (gps.satellites.isValid() && gps.satellites.value() < (uint32_t)GPS_MIN_SATELLITES) {
+    return false;
+  }
+
+  if (gps.hdop.isValid() && gps.hdop.hdop() > GPS_MAX_HDOP) {
+    return false;
+  }
+
+  double rawLat = gps.location.lat();
+  double rawLng = gps.location.lng();
+
+  if (!hasGpsFix) {
+    filteredLat = rawLat;
+    filteredLng = rawLng;
+    hasGpsFix   = true;
+    return true;
+  }
+
+  double distMeters = hitungJarakMeter(filteredLat, filteredLng, rawLat, rawLng);
+  double speedKmh   = gps.speed.isValid() ? gps.speed.kmph() : 0.0;
+
+  // Kunci koordinat jika perangkat diam dan pergeseran masih dalam batas noise
+  if (speedKmh < GPS_MIN_SPEED_KMH && distMeters < GPS_DEADBAND_M) {
+    return false;
+  }
+
+  filteredLat = (GPS_EMA_ALPHA * rawLat) + ((1.0 - GPS_EMA_ALPHA) * filteredLat);
+  filteredLng = (GPS_EMA_ALPHA * rawLng) + ((1.0 - GPS_EMA_ALPHA) * filteredLng);
+  return true;
 }
 
 void evaluasiZonaLokal(double currentLat, double currentLng) {
@@ -225,18 +280,18 @@ void evaluasiZonaLokal(double currentLat, double currentLng) {
   // 1. Zona Sekolah selalu membatasi kecepatan maksimal 90 RPM (keselamatan prioritas)
   if (inSlowZone) {
     targetSpeed = 120;
-    if (!manualSetpointOverride || setpointRpm > 90.0) {
-      setpointRpm = 90.0;
+    if (!manualSetpointOverride || setpointRpm > RPM_SCHOOL) {
+      setpointRpm = RPM_SCHOOL;
     }
   }
   // 2. Di luar zona sekolah: ikuti aturan zona HANYA jika user tidak mengunci setpoint manual dari web
   else if (!manualSetpointOverride) {
     if (inTollZone) {
       targetSpeed = 255;
-      setpointRpm = 195.0; // Target RPM zona tol/cepat
+      setpointRpm = RPM_TOLL; // Zona tol: 195 RPM
     } else {
       targetSpeed = 180;
-      setpointRpm = 145.0; // Target RPM zona normal / tujuan
+      setpointRpm = RPM_FREE; // Zona bebas: 145 RPM
     }
   }
 
@@ -427,8 +482,8 @@ void loop() {
   updateRpm();
   hitungDanTerapkanPid();
 
-  if (gps.location.isUpdated() && gps.location.isValid()) {
-    evaluasiZonaLokal(gps.location.lat(), gps.location.lng());
+  if (updateFilteredGps()) {
+    evaluasiZonaLokal(filteredLat, filteredLng);
   }
 
   if (millis() - lastDhtTime >= 2000) {
@@ -445,8 +500,8 @@ void loop() {
     lastMqttTime = millis();
     if (client.connected()) {
       StaticJsonDocument<768> doc;
-      doc["lat"]          = gps.location.isValid() ? gps.location.lat() : 0.0;
-      doc["lng"]          = gps.location.isValid() ? gps.location.lng() : 0.0;
+      doc["lat"]          = hasGpsFix ? filteredLat : 0.0;
+      doc["lng"]          = hasGpsFix ? filteredLng : 0.0;
       doc["satelit"]      = gps.satellites.value();
       doc["rpm"]          = round(currentRpm * 10.0) / 10.0;
       doc["setpoint_rpm"] = round(setpointRpm * 10.0) / 10.0;

@@ -15,7 +15,7 @@ export default function ControlPanel({ latest, cmd }) {
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Kontrol box kargo</div>
+      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Kontrol Lock Kargo</div>
       <div className="mt-1 text-sm">
         Status:{' '}
         <b className={lock === 'LOCKED' ? 'text-green-600' : 'text-orange-600'}>{lock || '-'}</b>
@@ -38,7 +38,7 @@ export default function ControlPanel({ latest, cmd }) {
       </div>
       {!arrived && (
         <p className="mt-2 text-xs text-slate-500">
-          Buka hanya bisa setelah kendaraan tiba di tujuan (radius 20 m). Firmware menolak UNLOCK sebelum itu.
+          Buka hanya bisa setelah kendaraan tiba di tujuan. Firmware menolak UNLOCK sebelum itu.
         </p>
       )}
       {cmd?.message && (

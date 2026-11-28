@@ -163,6 +163,7 @@ class MqttService
 
         $inZone   = (bool) ($d['in_zone'] ?? false);
         $arrived  = (bool) ($d['arrived'] ?? false);
+        $inToll = (bool) ($d['in_toll'] ?? false);
         $distance = $d['dist'] ?? ($prev?->distance ?? 0);
 
         // 1 & 2. EVALUASI ZONA & KIRIM PERINTAH HANYA JIKA GPS SUDAH LOCK SATELIT
@@ -225,6 +226,7 @@ class MqttService
             'kp'        => $d['kp'] ?? null,
             'ki'        => $d['ki'] ?? null,
             'kd'        => $d['kd'] ?? null,
+            'in_toll'   => $inToll,
         ]);
 
         event(new TelemetryUpdated($broadcastPayload));

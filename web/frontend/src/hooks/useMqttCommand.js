@@ -40,6 +40,32 @@ export default function useMqttCommand(onSuccess) {
     }
   };
 
+  const resetTrip = async (onDone) => {
+    setSending(true);
+    setMessage(null);
+    try {
+      const res = await api.resetTrip();
+      setMessage({
+        ok: true,
+        text: res.data?.message || 'Sesi perjalanan berhasil di-reset',
+      });
+
+      if (typeof onDone === 'function') {
+        onDone(res.data);
+      }
+      if (typeof onSuccess === 'function') {
+        onSuccess();
+      }
+    } catch (err) {
+      setMessage({
+        ok: false,
+        text: err.response?.data?.message || err.message || 'Gagal mereset perjalanan',
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
   const setPidConfig = async (payload) => {
     setSending(true);
     setMessage(null);
@@ -84,5 +110,13 @@ export default function useMqttCommand(onSuccess) {
     }
   };
 
-  return { sending, message, send, setPidConfig, setPidMode };
+  return {
+    sending,
+    busy: sending,
+    message,
+    send,
+    resetTrip,
+    setPidConfig,
+    setPidMode,
+  };
 }

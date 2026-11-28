@@ -32,6 +32,8 @@ export default function useTelemetry() {
             speed: 0,
             speed_mps: 0,
             speed_kmh: 0,
+            temperature: 0,
+            humidity: 0,
             arrived: false,
             in_zone: false,
             lock: 'LOCKED',
