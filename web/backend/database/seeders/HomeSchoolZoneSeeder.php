@@ -14,10 +14,10 @@ class HomeSchoolZoneSeeder extends Seeder
 
         Geofence::create([
             'name'          => 'Uji Rumah Zona Sekolah',
-            'zone_category' => 'school',
+            'zone_category' => 'toll',
             'type'          => 'circle',
-            'center_lat'    => -7.432324,
-            'center_lng'    => 109.339523,
+            'center_lat'    => -7.428763,
+            'center_lng'    => 109.33603,
             'radius_meters' => 50,
         ]);
 
