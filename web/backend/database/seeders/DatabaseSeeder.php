@@ -11,26 +11,24 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // Membuat akun pengujian jika belum tersedia
-        User::firstOrCreate(
-            ['email' => 'test@example.com'],
+        User::updateOrCreate(
+            ['email' => 'admin@logistics.local'],
             [
-                'name'     => 'Test User',
-                'password' => Hash::make('password'), // ← tambahkan ini
-                // opsional, kalau model User Anda punya kolom role:
-                // 'role' => 'admin',
+                'name' => 'Admin Sistem',
+                'password' => Hash::make('password123'),
+                'role' => 'admin',
             ]
         );
 
-        // Menjalankan seeder geofence dan telemetry
-        $this->call([
-            GeofenceSeeder::class,
-            TelemetrySeeder::class,
-        ]);
+        User::updateOrCreate(
+            ['email' => 'operator@logistics.local'],
+            [
+                'name' => 'Operator Lapangan',
+                'password' => Hash::make('password123'),
+                'role' => 'operator',
+            ]
+        );
     }
 }
