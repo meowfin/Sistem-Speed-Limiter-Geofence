@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const WHEEL_CIRCUMFERENCE_M = Math.PI * 0.065; // Keliling roda 6.5 cm (0.2042 m)
+const WHEEL_CIRCUMFERENCE_M = Math.PI * 0.065;
 
-// Fungsi konversi antar satuan
 const rpmToMps = (rpm) => (rpm * WHEEL_CIRCUMFERENCE_M) / 60;
 const rpmToKmh = (rpm) => rpmToMps(rpm) * 3.6;
 const mpsToRpm = (mps) => (mps * 60) / WHEEL_CIRCUMFERENCE_M;
@@ -13,7 +12,7 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
   const [ki, setKi] = useState(0.45);
   const [kd, setKd] = useState(0.05);
 
-  const [unit, setUnit] = useState('RPM'); // 'RPM' | 'KMH' | 'MPS'
+  const [unit, setUnit] = useState('RPM');
   const [targetInput, setTargetInput] = useState(145);
 
   useEffect(() => {
@@ -22,7 +21,6 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
     if (latest?.kd != null) setKd(latest.kd);
   }, [latest?.kp, latest?.ki, latest?.kd]);
 
-  // Ganti satuan dan otomatis konversi nilai yang sedang tampil di input box
   const handleUnitChange = (newUnit) => {
     let currentRpmVal = Number(targetInput) || 0;
     if (unit === 'KMH') currentRpmVal = kmhToRpm(currentRpmVal);
@@ -34,7 +32,6 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
     if (newUnit === 'MPS') setTargetInput(Number(rpmToMps(currentRpmVal).toFixed(2)));
   };
 
-  // Hitung Setpoint RPM final yang akan dikirim ke ESP32
   const getComputedSetpointRpm = () => {
     const val = Number(targetInput) || 0;
     if (unit === 'KMH') return kmhToRpm(val);
@@ -65,12 +62,12 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="app-surface border p-4 shadow-sm">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-semibold text-slate-800">Kontrol Otomatis PID & Manajemen Sesi</h3>
-          <p className="text-xs text-slate-500">
-            Sesi Aktif: <span className="font-mono font-medium text-slate-700">{activeSession || '-'}</span> | Error:{' '}
+          <h3 className="font-semibold text-slate-100">Kontrol Otomatis PID & Manajemen Sesi</h3>
+          <p className="text-xs text-slate-400">
+            Sesi Aktif: <span className="font-mono font-medium text-slate-200">{activeSession || '-'}</span> | Error:{' '}
             <b>{latest?.pid_error ?? 0} RPM</b> | PWM Out: <b>{latest?.pwm_out ?? '-'}</b>
           </p>
         </div>
@@ -100,41 +97,40 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
 
       <form onSubmit={handleSavePid} className="grid grid-cols-2 gap-3 sm:grid-cols-6">
         <div>
-          <label className="block text-xs font-medium text-slate-600">Kp (Proporsional)</label>
+          <label className="block text-xs font-medium text-slate-300">Kp (Proporsional)</label>
           <input
             type="number"
             step="0.01"
             value={kp}
             onChange={(e) => setKp(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+            className="app-input mt-1 w-full border px-2.5 py-1.5 text-sm"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600">Ki (Integral)</label>
+          <label className="block text-xs font-medium text-slate-300">Ki (Integral)</label>
           <input
             type="number"
             step="0.01"
             value={ki}
             onChange={(e) => setKi(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+            className="app-input mt-1 w-full border px-2.5 py-1.5 text-sm"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-600">Kd (Derivatif)</label>
+          <label className="block text-xs font-medium text-slate-300">Kd (Derivatif)</label>
           <input
             type="number"
             step="0.01"
             value={kd}
             onChange={(e) => setKd(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm"
+            className="app-input mt-1 w-full border px-2.5 py-1.5 text-sm"
           />
         </div>
 
-        {/* Input Setpoint Multi-Satuan (RPM / km/jam / m/s) */}
         <div className="col-span-2">
           <div className="flex items-center justify-between">
-            <label className="block text-xs font-medium text-slate-600">Target Kecepatan (Setpoint)</label>
-            <span className="text-[11px] font-medium text-blue-600">
+            <label className="block text-xs font-medium text-slate-300">Target Kecepatan (Setpoint)</label>
+            <span className="text-[11px] font-medium text-sky-400">
               {unit === 'RPM'
                 ? `≈ ${rpmToKmh(computedRpm).toFixed(2)} km/j | ${rpmToMps(computedRpm).toFixed(2)} m/s`
                 : `Kirim ke ESP32: ${Math.round(computedRpm)} RPM`}
@@ -146,12 +142,12 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
               step={unit === 'RPM' ? '1' : '0.01'}
               value={targetInput}
               onChange={(e) => setTargetInput(e.target.value)}
-              className="w-full rounded-l-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:outline-none"
+              className="app-input w-full rounded-r-none border px-2.5 py-1.5 text-sm"
             />
             <select
               value={unit}
               onChange={(e) => handleUnitChange(e.target.value)}
-              className="rounded-r-lg border border-l-0 border-slate-300 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700"
+              className="app-input rounded-l-none border border-l-0 px-2 py-1.5 text-xs font-semibold text-slate-200"
             >
               <option value="RPM">RPM</option>
               <option value="KMH">km/jam</option>
@@ -164,7 +160,7 @@ export default function PidControlPanel({ latest, cmd, onSessionReset, activeSes
           <button
             type="submit"
             disabled={cmd.busy}
-            className="w-full rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            className="w-full rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
           >
             Terapkan
           </button>

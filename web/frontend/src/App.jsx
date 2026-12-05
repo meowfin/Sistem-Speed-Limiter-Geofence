@@ -1,22 +1,40 @@
-import useTelemetry from './hooks/useTelemetry';
-import useMqttCommand from './hooks/useMqttCommand';
-import Navbar from './components/Layout/Navbar';
-import Sidebar from './components/Layout/Sidebar';
-import DashboardPage from './pages/DashboardPage';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import useAuth from './hooks/useAuth';
+import ProtectedRoute from './components/Auth/ProtectedRoute';
+import RoleRedirect from './components/Auth/RoleRedirect';
+import LoginPage from './pages/LoginPage';
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import OperatorDashboardPage from './pages/operator/OperatorDashboardPage';
 
 export default function App() {
-  const t = useTelemetry();
-  const cmd = useMqttCommand(t.refreshActivities);
+  const auth = useAuth();
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <Navbar connection={t.connection} latest={t.latest} />
-      <div className="flex">
-        <Sidebar />
-        <main className="min-w-0 flex-1 p-4 md:p-6">
-          <DashboardPage t={t} cmd={cmd} />
-        </main>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<RoleRedirect auth={auth} />} />
+        <Route path="/login" element={<LoginPage auth={auth} />} />
+
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute auth={auth} allowedRoles={['admin']}>
+              <AdminDashboardPage auth={auth} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/operator/dashboard"
+          element={
+            <ProtectedRoute auth={auth} allowedRoles={['operator']}>
+              <OperatorDashboardPage auth={auth} />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

@@ -1,0 +1,34 @@
+:root {
+  --bg-app: #050b18;
+  --bg-surface: #0b1426;
+  --bg-surface-muted: #0f1c36;
+  --bg-subtle: #162544;
+  --bg-input: #070e1d;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --border-subtle: #1e325c;
+  --border-strong: #28427a;
+
+  --accent-primary: #2563eb;
+  --accent-secondary: #38bdf8;
+  --accent-ok: #16a34a;
+  --accent-warn: #ea580c;
+  --accent-bad: #dc2626;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+/* Override opsional per role jika ingin membedakan nuansa visual Admin vs Operator */
+[data-role-theme='admin'] {
+  --accent-primary: #0284c7;
+  --accent-secondary: #22d3ee;
+}
+
+[data-role-theme='operator'] {
+  --accent-primary: #2563eb;
+  --accent-secondary: #38bdf8;
+}

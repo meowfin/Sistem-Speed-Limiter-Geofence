@@ -4,7 +4,7 @@ import useEcho from './useEcho';
 
 const MAX = 60;
 
-export default function useTelemetry() {
+export default function useTelemetry(enabled = true) {
   const [latest, setLatest] = useState(null);
   const [history, setHistory] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -13,12 +13,15 @@ export default function useTelemetry() {
   const [error, setError] = useState(null);
   const prev = useRef(null);
 
-  const refreshActivities = useCallback(
-    () => api.getActivities().then((r) => setActivities(r.data.data)).catch(() => {}),
-    [],
-  );
+  const refreshActivities = useCallback(() => {
+    if (!enabled) return Promise.resolve();
+    return api
+      .getActivities()
+      .then((r) => setActivities(r.data.data || []))
+      .catch(() => {});
+  }, [enabled]);
 
-  // Fungsi untuk membersihkan grafik, jejak rute, dan status saat sesi di-reset
+  // Membersihkan data perjalanan/sesi aktif tanpa menyentuh sesi login/role pengguna
   const clearSessionState = useCallback((newSession = '') => {
     setHistory([]);
     setLatest((curr) =>
@@ -46,31 +49,53 @@ export default function useTelemetry() {
   }, [refreshActivities]);
 
   useEffect(() => {
-    api.getTelemetries(MAX)
+    if (!enabled) {
+      setHistory([]);
+      setLatest(null);
+      setActivities([]);
+      setGeofences([]);
+      setActiveSession('');
+      setError(null);
+      prev.current = null;
+      return;
+    }
+
+    api
+      .getTelemetries(MAX)
       .then((r) => {
         setHistory(r.data.data || []);
         setLatest(r.data.latest || null);
         if (r.data.session) setActiveSession(r.data.session);
         prev.current = r.data.latest || null;
+        setError(null);
       })
       .catch(() => setError('Backend tidak dapat dihubungi. Pastikan "php artisan serve" berjalan.'));
-    api.getGeofences().then((r) => setGeofences(r.data.data)).catch(() => {});
+
+    api
+      .getGeofences()
+      .then((r) => setGeofences(r.data.data || []))
+      .catch(() => {});
+
     refreshActivities();
-  }, [refreshActivities]);
+  }, [enabled, refreshActivities]);
 
   const connection = useEcho(
     useCallback((d) => {
+      if (!enabled) return;
       setLatest(d);
       if (d.trip_session) setActiveSession(d.trip_session);
       setHistory((h) => [...h.slice(-(MAX - 1)), d]);
       setError(null);
       const p = prev.current;
       prev.current = d;
-      if (!p || p.in_zone !== d.in_zone || p.arrived !== d.arrived || p.lock !== d.lock) refreshActivities();
-    }, [refreshActivities]),
+      if (!p || p.in_zone !== d.in_zone || p.arrived !== d.arrived || p.lock !== d.lock) {
+        refreshActivities();
+      }
+    }, [enabled, refreshActivities]),
     useCallback((resetPayload) => {
+      if (!enabled) return;
       clearSessionState(resetPayload?.newSession || '');
-    }, [clearSessionState]),
+    }, [enabled, clearSessionState]),
   );
 
   return {
