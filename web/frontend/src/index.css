@@ -37,6 +37,10 @@
   border-radius: var(--radius-control);
 }
 
+.app-input::placeholder {
+  color: var(--text-muted);
+}
+
 .app-input:focus {
   border-color: var(--accent-secondary);
   outline: none;
@@ -58,7 +62,7 @@
 }
 
 .recharts-default-tooltip {
-  background-color: var(--bg-input);
-  border-color: var(--accent-primary);
-  color: var(--text-primary);
+  background-color: var(--bg-input) !important;
+  border-color: var(--accent-primary) !important;
+  color: var(--text-primary) !important;
 }
