@@ -90,6 +90,120 @@ export default function PackageQrManager({ onVerified }) {
     }
   };
 
+  const downloadQrPng = (pkg, code) => {
+    const container = document.getElementById(`qr-container-${pkg.id || code}`);
+    const svgEl = container?.querySelector('svg');
+    if (!svgEl) return;
+
+    const serializer = new XMLSerializer();
+    const svgString = serializer.serializeToString(svgEl);
+    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+    img.onload = () => {
+      const pad = 24;
+      const size = 240;
+      const canvas = document.createElement('canvas');
+      canvas.width = size + pad * 2;
+      canvas.height = size + pad * 2;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, pad, pad, size, size);
+
+      const pngUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.href = pngUrl;
+      link.download = `${code}.png`;
+      link.click();
+
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+
+  const printQrLabel = (pkg, code) => {
+    const container = document.getElementById(`qr-container-${pkg.id || code}`);
+    const svgEl = container?.querySelector('svg');
+    if (!svgEl) return;
+
+    const svgHtml = new XMLSerializer().serializeToString(svgEl);
+    const win = window.open('', '_blank', 'width=420,height=520');
+    if (!win) {
+      setFeedback({
+        ok: false,
+        text: 'Popup diblokir browser. Izinkan popup untuk mencetak/ekspor PDF label QR.',
+      });
+      return;
+    }
+
+    win.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>Label QR - ${code}</title>
+          <style>
+            body {
+              font-family: Arial, sans-serif;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              min-height: 100vh;
+              margin: 0;
+              background: #ffffff;
+              color: #0f172a;
+            }
+            .label {
+              border: 1px solid #cbd5e1;
+              border-radius: 12px;
+              padding: 20px;
+              text-align: center;
+              max-width: 300px;
+            }
+            .code {
+              font-family: monospace;
+              font-size: 14px;
+              font-weight: 700;
+              margin-top: 10px;
+            }
+            .meta {
+              font-size: 12px;
+              color: #475569;
+              margin-top: 4px;
+            }
+            .qr {
+              margin-top: 14px;
+              display: flex;
+              justify-content: center;
+            }
+            .qr svg {
+              width: 180px;
+              height: 180px;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="label">
+            <div style="font-size:15px;font-weight:700;">${pkg.item_name || 'Paket'}</div>
+            <div class="meta">Tujuan: ${pkg.destination_name || '-'}</div>
+            <div class="code">${code}</div>
+            <div class="qr">${svgHtml}</div>
+          </div>
+          <script>
+            window.onload = () => {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
+
   return (
     <div className="app-surface border p-4 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -185,7 +299,7 @@ export default function PackageQrManager({ onVerified }) {
                     Tujuan: {pkg.destination_name || '-'}
                   </div>
                   <div className="mt-1 font-mono text-xs text-sky-300">{code}</div>
-                  <div className="mt-1.5 flex items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
                         verified
@@ -197,6 +311,20 @@ export default function PackageQrManager({ onVerified }) {
                     </span>
                     <button
                       type="button"
+                      onClick={() => downloadQrPng(pkg, code)}
+                      className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-sky-300 transition hover:bg-slate-700"
+                    >
+                      Unduh PNG
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printQrLabel(pkg, code)}
+                      className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-emerald-300 transition hover:bg-slate-700"
+                    >
+                      PDF / Cetak
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleDelete(pkg.id)}
                       className="text-xs text-rose-400 hover:underline"
                     >
@@ -204,8 +332,17 @@ export default function PackageQrManager({ onVerified }) {
                     </button>
                   </div>
                 </div>
-                <div className="qr-box shrink-0">
-                  <QRCodeSVG value={code} size={64} />
+                <div
+                  id={`qr-container-${pkg.id || code}`}
+                  className="qr-box shrink-0 rounded-lg bg-white p-1.5 shadow-sm"
+                >
+                  <QRCodeSVG
+                    value={code}
+                    size={96}
+                    level="M"
+                    bgColor="#ffffff"
+                    fgColor="#0f172a"
+                  />
                 </div>
               </div>
             );

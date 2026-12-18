@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->statefulApi();
+        // Dihapus agar autentikasi Bearer token di /api/login tidak memicu 419 CSRF mismatch lewat tunnel
         $middleware->alias([
             'role' => EnsureUserRole::class,
         ]);

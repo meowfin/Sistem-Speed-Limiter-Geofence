@@ -16,8 +16,8 @@ class SchoolZoneSeeder extends Seeder
             'name'          => 'Demo Zona Sekolah',
             'zone_category' => 'school',
             'type'          => 'circle',
-            'center_lat'    => -7.428687,
-            'center_lng'    => 109.337354,
+            'center_lat'    => -7.428874,
+            'center_lng'    => 109.336211,
             'radius_meters' => 50,
         ]);
 

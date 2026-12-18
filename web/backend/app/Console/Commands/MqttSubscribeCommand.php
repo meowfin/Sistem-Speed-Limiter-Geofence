@@ -21,7 +21,7 @@ class MqttSubscribeCommand extends Command
 
         $mqtt->subscribe($topic, function (string $topic, string $message) use ($service) {
             $row = $service->ingest($message);
-            $this->line('['.now()->format('H:i:s').'] '.($row ? "telemetri #{$row->id} disimpan" : 'payload diabaikan'));
+            $this->line('['.$this->format('H:i:s').'] '.($row ? "telemetri #{$row->id} disimpan" : 'payload diabaikan'));
         }, 0);
 
         $mqtt->loop(true);

@@ -103,12 +103,14 @@ export default function DashboardPage({ t, cmd }) {
         <TempHumChart data={t.history} />
       </section>
 
-      <section id="peta" className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold">Peta Geofence</h2>
+      <section id="peta" className="app-surface scroll-mt-20 rounded-xl border border-slate-800 bg-slate-900 p-4 text-slate-100 shadow-sm">
+        <h2 className="mb-3 font-semibold text-slate-100">Peta Geofence</h2>
         <MapView latest={L} geofences={t.geofences} trail={t.history} />
-        <ul className="mt-3 grid gap-1 text-sm text-slate-600 sm:grid-cols-2">
+        <ul className="mt-3 grid gap-1 text-sm text-slate-300 sm:grid-cols-2">
           {geoDist.map((g) => (
-            <li key={g.id}>{g.name}: <b>{g.m == null ? '-' : `${Math.round(g.m)} m`}</b> dari pusat (radius {g.r} m)</li>
+            <li key={g.id}>
+              {g.name}: <b className="text-slate-100">{g.m == null ? '-' : `${Math.round(g.m)} m`}</b> dari pusat (radius {g.r} m)
+            </li>
           ))}
         </ul>
       </section>
@@ -121,15 +123,15 @@ export default function DashboardPage({ t, cmd }) {
         <TripHistoryTable refreshTrigger={t.activeSession} />
       </section>
 
-      <section id="aktivitas" className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold">Riwayat aktivitas</h2>
-        {t.activities.length === 0 && <p className="text-sm text-slate-500">Belum ada aktivitas.</p>}
-        <ul className="divide-y divide-slate-100 text-sm">
+      <section id="aktivitas" className="app-surface scroll-mt-20 rounded-xl border border-slate-800 bg-slate-900 p-4 text-slate-100 shadow-sm">
+        <h2 className="mb-3 font-semibold text-slate-100">Riwayat aktivitas</h2>
+        {t.activities.length === 0 && <p className="text-sm text-slate-400">Belum ada aktivitas.</p>}
+        <ul className="divide-y divide-slate-800 text-sm text-slate-200">
           {t.activities.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-2 py-2">
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium">{a.action}</span>
-              <span className="flex-1">{a.message}</span>
-              <span className="text-xs text-slate-500">{formatDate(a.created_at)}</span>
+              <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-medium text-sky-300">{a.action}</span>
+              <span className="flex-1 text-slate-200">{a.message}</span>
+              <span className="text-xs text-slate-400">{formatDate(a.created_at)}</span>
             </li>
           ))}
         </ul>
